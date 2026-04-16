@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>우리반 봄 곤충 친구들</title>
+    <style>
+        /* 밝고 부드러운 배경색 */
+        body { 
+            font-family: 'Nanum Gothic', sans-serif; 
+            background-color: #f1f8e9; 
+            display: flex; 
+            flex-direction: column; 
+            align-items: center; 
+            margin: 0; 
+            padding: 20px 10px; 
+            overflow-x: hidden; 
+        }
+
+        h1 { color: #2e7d32; margin-bottom: 5px; font-size: 1.8rem; text-align: center; }
+        p { color: #555; font-size: 1rem; margin-bottom: 20px; text-align: center; }
+        
+        /* 12장에 최적화된 반응형 그리드 (4열 3행) */
+        #game-board { 
+            display: grid; 
+            grid-template-columns: repeat(4, 1fr); 
+            gap: 10px; 
+            width: 100%; 
+            max-width: 500px; 
+            padding: 15px; 
+            background-color: white; 
+            border-radius: 20px; 
+            box-shadow: 0 8px 20px rgba(0,0,0,0.1); 
+            box-sizing: border-box;
+        }
+        
+        /* 카드 비율 유지 및 반응형 크기 */
+        .card { 
+            width: 100%; 
+            aspect-ratio: 1 / 1; 
+            cursor: pointer; 
+            position: relative; 
+            transform-style: preserve-3d; 
+            transition: transform 0.4s; 
+        }
+        
+        .card.flipped { transform: rotateY(180deg); }
+        .card.matched { animation: pop 0.5s forwards; pointer-events: none; }
+        
+        .card-front, .card-back { 
+            position: absolute; 
+            width: 100%; 
+            height: 100%; 
+            backface-visibility: hidden; 
+            border-radius: 15px; 
+            display: flex; 
+            align-items: center; 
+            justify-content: center; 
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1); 
+            border: 2px solid #a5d6a7;
+            box-sizing: border-box;
+        }
+        
+        /* 물음표 크기 조절 */
+        .card-back { 
+            background-color: #4caf50; 
+            color: white; 
+            transform: rotateY(0deg); 
+            font-size: 10vw; 
+            font-weight: bold; 
+        }
+        
+        /* 곤충 이모지 크기 조절 */
+        .card-front { 
+            background-color: white; 
+            transform: rotateY(180deg); 
+            font-size: 15vw; 
+        }
+
+        /* 큰 화면 대응 */
+        @media (min-width: 500px) {
+            h1 { font-size: 2.5rem; }
+            .card-back { font-size: 60px; }
+            .card-front { font-size: 80px; }
+        }
+
+        @keyframes pop {
+            0% { transform: scale(1) rotateY(180deg); opacity: 1; }
+            50% { transform: scale(1.3) rotateY(180deg); opacity: 0.8; }
+            100% { transform: scale(0) rotateY(180deg); opacity: 0; }
+        }
+
+        #reset-btn { 
+            margin: 30px; 
+            padding: 15px 30px; 
+            font-size: 1.2rem; 
+            font-weight: bold; 
+            background-color: #ff8a65; 
+            color: white; 
+            border: none; 
+            border-radius: 50px; 
+            cursor: pointer; 
+            display: none; 
+            box-shadow: 0 6px 20px rgba(0,0,0,0.2); 
+        }
+    </style>
+</head>
+<body>
+
+    <h1>🐝 봄 곤충 짝 맞추기 🦋</h1>
+    <p>똑같은 곤충 친구 두 마리를 찾아주세요!</p>
+    
+    <div id="game-board"></div>
+    
+    <button id="reset-btn" onclick="startGame()">🌻 한 번 더 하기! 🌻</button>
+
+    <script>
+        const board = document.getElementById('game-board');
+        const resetBtn = document.getElementById('reset-btn');
+        
+        const insects = ['🦋', '🐝', '🐞', '🐜', '🐛', '🐌']; 
+        let cards = [...insects, ...insects]; 
+        let flippedCards = [];
+        let matchedCount = 0;
+        let isProcessing = false;
+
+        function startGame() {
+            board.innerHTML = '';
+            resetBtn.style.display = 'none';
+            matchedCount = 0;
+            flippedCards = [];
+            isProcessing = false;
+            
+            for (let i = cards.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [cards[i], cards[j]] = [cards[j], cards[i]];
+            }
+
+            cards.forEach((insect) => {
+                const card = document.createElement('div');
+                card.classList.add('card');
+                card.dataset.name = insect;
+                card.innerHTML = `
+                    <div class="card-back">?</div>
+                    <div class="card-front">${insect}</div>
+                `;
+                card.addEventListener('click', flipCard);
+                board.appendChild(card);
+            });
+        }
+
+        function flipCard() {
+            if (isProcessing || this.classList.contains('flipped') || this.classList.contains('matched')) {
+                return;
+            }
+
+            this.classList.add('flipped');
+            flippedCards.push(this);
+
+            if (flippedCards.length === 2) {
+                isProcessing = true;
+                checkMatch();
+            }
+        }
+
+        function checkMatch() {
+            const [card1, card2] = flippedCards;
+            
+            if (card1.dataset.name === card2.dataset.name) {
+                setTimeout(() => {
+                    card1.classList.add('matched');
+                    card2.classList.add('matched');
+                    matchedCount += 2;
+                    flippedCards = [];
+                    isProcessing = false;
+
+                    if (matchedCount === cards.length) {
+                        setTimeout(() => {
+                            resetBtn.style.display = 'block';
+                        }, 600);
+                    }
+                }, 400);
+            } else {
+                setTimeout(() => {
+                    card1.classList.remove('flipped');
+                    card2.classList.remove('flipped');
+                    flippedCards = [];
+                    isProcessing = false;
+                }, 1200);
+            }
+        }
+
+        startGame();
+    </script>
+</body>
+</html>
